@@ -1,5 +1,16 @@
+
+# Python
 __pycache__/
 *.py[cod]
 .pytest_cache/
+
+# Ambientes virtuais
 .venv/
 venv/
+
+# Variáveis de ambiente e segredos
+.env
+.env.*
+
+# Vercel
+.vercel/
