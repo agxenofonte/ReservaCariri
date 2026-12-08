@@ -8,6 +8,7 @@ export default defineConfig({
     proxy: {
       '/auth': 'http://127.0.0.1:8000',
       '/owner': 'http://127.0.0.1:8000',
+      '/platform-admin': 'http://127.0.0.1:8000',
       '/public': 'http://127.0.0.1:8000',
     },
   },

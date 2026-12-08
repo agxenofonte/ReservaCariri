@@ -7,9 +7,12 @@ import PlatformAdminPage from './pages/PlatformAdmin'
 import { ApiError, getRestaurantSession, logoutRestaurant, type RestaurantOwner } from './src/api'
 
 export type Page = 'landing' | 'login' | 'dashboard' | 'customer' | 'platformAdmin'
+type RestaurantAccessMode = 'login' | 'register'
 
 export default function App() {
   const [page, setPage] = useState<Page>('landing')
+  const [restaurantAccessMode, setRestaurantAccessMode] =
+    useState<RestaurantAccessMode>('login')
   const [owner, setOwner] = useState<RestaurantOwner | null>(null)
 
   useEffect(() => {
@@ -44,8 +47,14 @@ export default function App() {
     <>
       {page === 'landing' && (
         <Landing
-          onLogin={() => setPage('login')}
-          onRestaurant={() => setPage('login')}
+          onLogin={() => {
+            setRestaurantAccessMode('login')
+            setPage('login')
+          }}
+          onRestaurant={() => {
+            setRestaurantAccessMode('register')
+            setPage('login')
+          }}
           onReserve={() => setPage('customer')}
           onAdmin={() => setPage('platformAdmin')}
         />
@@ -55,6 +64,7 @@ export default function App() {
       )}
       {page === 'login' && (
         <Login
+          initialMode={restaurantAccessMode}
           onBack={() => setPage('landing')}
           onLogin={(authenticatedOwner) => {
             setOwner(authenticatedOwner)

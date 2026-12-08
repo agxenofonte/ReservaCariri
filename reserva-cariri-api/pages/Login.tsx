@@ -1,30 +1,66 @@
 import { useState, type FormEvent } from 'react'
-import { ApiError, loginRestaurant, type RestaurantOwner } from '../src/api'
+import {
+  ApiError,
+  loginRestaurant,
+  registerRestaurant,
+  type RestaurantOwner,
+} from '../src/api'
 
 interface LoginProps {
+  initialMode?: 'login' | 'register'
   onBack: () => void
   onLogin: (owner: RestaurantOwner) => void
 }
 
-export default function Login({ onBack, onLogin }: LoginProps) {
+export default function Login({
+  initialMode = 'login',
+  onBack,
+  onLogin,
+}: LoginProps) {
+  const [registering, setRegistering] = useState(initialMode === 'register')
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
+  const [passwordConfirmation, setPasswordConfirmation] = useState('')
+  const [restaurant, setRestaurant] = useState({
+    nome: '',
+    endereco: '',
+    telefone: '',
+    categoria: '',
+    capacidade: '40',
+  })
   const [error, setError] = useState('')
   const [submitting, setSubmitting] = useState(false)
+  const inputClass =
+    'w-full px-4 py-3 rounded-xl border border-border bg-card text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-primary/30 focus:border-primary transition-all'
 
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
     setError('')
+    if (registering && password !== passwordConfirmation) {
+      setError('As senhas não correspondem.')
+      return
+    }
+
     setSubmitting(true)
     try {
-      onLogin(await loginRestaurant(email, password))
+      const owner = registering
+        ? await registerRestaurant({
+            ...restaurant,
+            capacidade: Number(restaurant.capacidade),
+            email,
+            password,
+          })
+        : await loginRestaurant(email, password)
+      onLogin(owner)
     } catch (loginError) {
       setError(
-        loginError instanceof ApiError && loginError.status === 401
+        !registering && loginError instanceof ApiError && loginError.status === 401
           ? 'E-mail ou senha inválidos.'
           : loginError instanceof Error
             ? loginError.message
-            : 'Não foi possível entrar. Tente novamente.',
+            : registering
+              ? 'Não foi possível cadastrar o restaurante. Tente novamente.'
+              : 'Não foi possível entrar. Tente novamente.',
       )
     } finally {
       setSubmitting(false)
@@ -56,10 +92,82 @@ export default function Login({ onBack, onLogin }: LoginProps) {
             <span className="font-display font-semibold text-foreground text-lg">ReservaCariri</span>
           </div>
 
-          <h1 className="font-display text-3xl font-semibold text-foreground mb-2">Bem-vindo de volta</h1>
-          <p className="text-muted-foreground mb-8">Entre com as credenciais do seu restaurante.</p>
+          <h1 className="font-display text-3xl font-semibold text-foreground mb-2">
+            {registering ? 'Cadastre seu restaurante' : 'Bem-vindo de volta'}
+          </h1>
+          <p className="text-muted-foreground mb-8">
+            {registering
+              ? 'Crie o perfil e o acesso do restaurante. Ele será publicado imediatamente; o e-mail ainda não é verificado por link.'
+              : 'Entre com as credenciais do seu restaurante.'}
+          </p>
 
           <form onSubmit={submit} className="space-y-5">
+            {registering && (
+              <>
+                <div>
+                  <label className="block text-sm font-medium text-foreground mb-1.5">Nome do restaurante</label>
+                  <input
+                    required
+                    minLength={2}
+                    maxLength={120}
+                    autoComplete="organization"
+                    value={restaurant.nome}
+                    onChange={(event) => setRestaurant((current) => ({ ...current, nome: event.target.value }))}
+                    className={inputClass}
+                  />
+                </div>
+                <div>
+                  <label className="block text-sm font-medium text-foreground mb-1.5">Endereço</label>
+                  <input
+                    required
+                    minLength={3}
+                    maxLength={200}
+                    autoComplete="street-address"
+                    value={restaurant.endereco}
+                    onChange={(event) => setRestaurant((current) => ({ ...current, endereco: event.target.value }))}
+                    className={inputClass}
+                  />
+                </div>
+                <div>
+                  <label className="block text-sm font-medium text-foreground mb-1.5">Telefone</label>
+                  <input
+                    required
+                    minLength={8}
+                    maxLength={30}
+                    type="tel"
+                    autoComplete="tel"
+                    value={restaurant.telefone}
+                    onChange={(event) => setRestaurant((current) => ({ ...current, telefone: event.target.value }))}
+                    className={inputClass}
+                  />
+                </div>
+                <div className="grid grid-cols-2 gap-3">
+                  <label className="block text-sm font-medium text-foreground">
+                    Categoria
+                    <input
+                      required
+                      minLength={2}
+                      maxLength={60}
+                      value={restaurant.categoria}
+                      onChange={(event) => setRestaurant((current) => ({ ...current, categoria: event.target.value }))}
+                      className={`${inputClass} mt-1.5`}
+                    />
+                  </label>
+                  <label className="block text-sm font-medium text-foreground">
+                    Capacidade
+                    <input
+                      required
+                      type="number"
+                      min={1}
+                      max={5000}
+                      value={restaurant.capacidade}
+                      onChange={(event) => setRestaurant((current) => ({ ...current, capacidade: event.target.value }))}
+                      className={`${inputClass} mt-1.5`}
+                    />
+                  </label>
+                </div>
+              </>
+            )}
             <div>
               <label className="block text-sm font-medium text-foreground mb-1.5">E-mail</label>
               <input
@@ -69,7 +177,7 @@ export default function Login({ onBack, onLogin }: LoginProps) {
                 autoComplete="username"
                 value={email}
                 onChange={(event) => setEmail(event.target.value)}
-                className="w-full px-4 py-3 rounded-xl border border-border bg-card text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-primary/30 focus:border-primary transition-all"
+                className={inputClass}
               />
             </div>
 
@@ -79,12 +187,33 @@ export default function Login({ onBack, onLogin }: LoginProps) {
                 type="password"
                 placeholder="••••••••"
                 required
-                autoComplete="current-password"
+                minLength={registering ? 12 : 1}
+                maxLength={256}
+                autoComplete={registering ? 'new-password' : 'current-password'}
                 value={password}
                 onChange={(event) => setPassword(event.target.value)}
-                className="w-full px-4 py-3 rounded-xl border border-border bg-card text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-primary/30 focus:border-primary transition-all"
+                className={inputClass}
               />
+              {registering && (
+                <p className="mt-1.5 text-xs text-muted-foreground">Use uma senha com pelo menos 12 caracteres.</p>
+              )}
             </div>
+
+            {registering && (
+              <div>
+                <label className="block text-sm font-medium text-foreground mb-1.5">Confirme a senha</label>
+                <input
+                  type="password"
+                  required
+                  minLength={12}
+                  maxLength={256}
+                  autoComplete="new-password"
+                  value={passwordConfirmation}
+                  onChange={(event) => setPasswordConfirmation(event.target.value)}
+                  className={inputClass}
+                />
+              </div>
+            )}
 
             {error && <p role="alert" className="text-sm text-red-600">{error}</p>}
 
@@ -93,12 +222,26 @@ export default function Login({ onBack, onLogin }: LoginProps) {
               disabled={submitting}
               className="w-full py-3 bg-primary text-primary-foreground rounded-xl font-medium hover:bg-primary/90 transition-colors disabled:cursor-wait disabled:opacity-70"
             >
-              {submitting ? 'Verificando acesso...' : 'Entrar na plataforma'}
+              {submitting
+                ? registering ? 'Cadastrando...' : 'Verificando acesso...'
+                : registering ? 'Cadastrar restaurante' : 'Entrar na plataforma'}
             </button>
           </form>
 
           <p className="mt-6 text-center text-sm text-muted-foreground">
-            Contas são criadas pela administração do ReservaCariri.
+            {registering ? 'Já tem uma conta? ' : 'Ainda não tem uma conta? '}
+            <button
+              type="button"
+              onClick={() => {
+                setRegistering((current) => !current)
+                setPassword('')
+                setPasswordConfirmation('')
+                setError('')
+              }}
+              className="font-semibold text-primary hover:underline"
+            >
+              {registering ? 'Entrar' : 'Cadastre seu restaurante'}
+            </button>
           </p>
         </div>
       </div>

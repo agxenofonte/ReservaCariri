@@ -48,27 +48,28 @@ ambiente do servidor; se estiver ausente ou com o valor de exemplo, `run.py` ger
 uma chave local e a guarda no `.env`. Não configure uma chave `VITE_API_KEY` no
 frontend.
 
-### Administração da plataforma
+### Cadastro e administração dos restaurantes
 
-Não há cadastro público de gerentes. No site, abra **Administração**. Na primeira
-configuração, crie a conta única de administrador da plataforma com uma senha
-de pelo menos 12 caracteres. Depois, use as seções **Restaurantes** e **Contas
-de gerente** para cadastrar, editar, ativar ou desativar registros.
+O responsável pode abrir **Cadastrar restaurante** e criar o perfil e o próprio
+acesso em um único fluxo. O restaurante fica ativo e publicado no catálogo
+imediatamente; o endereço público (slug) é gerado a partir do nome, com sufixo
+automático se já estiver em uso. Use um e-mail válido e uma senha de pelo menos
+12 caracteres. O e-mail ainda não é verificado por link; o responsável já entra
+no painel após o cadastro.
 
-Restaurantes ativos com slug configurado aparecem no portal do cliente. Cada
-conta de gerente fica vinculada a um restaurante; gerentes não podem acessar
-dados de outras casas. As senhas são armazenadas com hash e as sessões usam
-cookies `HttpOnly`. Desativar um restaurante também desativa suas contas de
-gerente e encerra as sessões, preservando o histórico; após reativá-lo, o
-administrador pode reativar as contas necessárias.
+A conta de gerente fica vinculada ao restaurante, e os dados de cada restaurante
+são isolados. As senhas são armazenadas com hash e as sessões usam cookies
+`HttpOnly`. A administração central é opcional: configure-a em **Administração**
+para editar, ativar ou desativar restaurantes e contas. Desativar um restaurante
+também desativa as contas vinculadas e encerra suas sessões, preservando o
+histórico; após reativá-lo, o administrador pode reativar as contas necessárias.
 
 Slugs usados no catálogo demonstrativo:
 `mesa-arte`,
 `tempero-cariri`, `panelinha-serra`, `bistro-ipe`, `cantinho-baiao`,
 `massas-nonna`, `quintal-praca`, `brasa-lenha`, `verde-prato`,
-`sushi-lua-nova` e `cafe-estacao`. A conta fica vinculada ao restaurante
-escolhido no painel; não há seleção de restaurante pelo navegador. No primeiro
-login de um restaurante sem conteúdo salvo, o cardápio e a programação
+`sushi-lua-nova` e `cafe-estacao`. No primeiro login de um restaurante sem
+conteúdo salvo, o cardápio e a programação
 demonstrativos do catálogo são inicializados no MongoDB para que possam ser
 editados pelo gerente.
 
@@ -96,9 +97,9 @@ para o projeto.
 O `run.py` valida a configuração e a conexão MongoDB, recompila o frontend se
 estiver desatualizado e inicia o site completo (portal do cliente e área do
 restaurante) pelo FastAPI. A inicialização não abre cadastros no terminal.
-Configure a conta de administrador na seção **Administração** do site; depois
-cadastre os restaurantes e gerentes por lá. O portal do cliente continua
-disponível antes do primeiro cadastro.
+Os responsáveis podem cadastrar seus restaurantes pelo botão **Cadastrar
+restaurante**. A administração central é opcional e pode ser configurada na
+seção **Administração**.
 
 Acesse:
 
@@ -108,6 +109,31 @@ Acesse:
 
 Encerre o servidor com `Ctrl+C`. Alterações no frontend serão compiladas na
 próxima execução de `python run.py`.
+
+## Publicar no Vercel
+
+Configure o projeto do Vercel com **Root Directory** igual a
+`reserva-cariri-api` (a pasta que contém `main.py`, `requirements.txt` e
+`package.json`). O Vercel detecta o FastAPI em `main.py`; o comando definido em
+`pyproject.toml` compila o frontend antes da publicação, e a API serve os
+arquivos compilados pela mesma origem. Assim, mantenha `VITE_API_URL` vazio para
+que chamadas como `POST /auth/register` cheguem ao FastAPI do próprio projeto.
+
+Cadastre nas variáveis de ambiente do projeto Vercel, para os ambientes que
+serão publicados:
+
+- `MONGODB_URI`: URI do MongoDB Atlas. Cadastre como segredo no Vercel; não a
+  coloque no repositório.
+- `MONGODB_DATABASE`: nome do banco (opcional; padrão `reserva_cariri`).
+- `SESSION_COOKIE_SECURE=true`: habilita cookies seguros em produção HTTPS.
+- `API_KEY`: configure se for usar as rotas CRUD legadas protegidas por chave.
+- `CORS_ORIGINS`: informe as origens do frontend somente se ele ficar em outro
+  domínio; no deploy de mesma origem, pode permanecer sem configuração.
+
+O deploy de produção usa a branch definida em **Production Branch** nas
+configurações do Vercel. Um push para outra branch gera apenas um preview, se
+previews estiverem habilitados; para atualizar produção, publique esta versão na
+branch de produção ou altere essa configuração.
 
 ## Frontend em modo de desenvolvimento
 

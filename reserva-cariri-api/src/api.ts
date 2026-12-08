@@ -9,6 +9,16 @@ export interface RestaurantOwner {
   restaurant_name: string
 }
 
+export interface RestaurantRegistration {
+  nome: string
+  endereco: string
+  telefone: string
+  categoria: string
+  capacidade: number
+  email: string
+  password: string
+}
+
 export interface PlatformAdmin {
   email: string
 }
@@ -116,6 +126,13 @@ export function loginRestaurant(email: string, password: string) {
   return apiRequest<RestaurantOwner>('/auth/login', {
     method: 'POST',
     body: JSON.stringify({ email, password }),
+  })
+}
+
+export function registerRestaurant(registration: RestaurantRegistration) {
+  return apiRequest<RestaurantOwner>('/auth/register', {
+    method: 'POST',
+    body: JSON.stringify(registration),
   })
 }
 

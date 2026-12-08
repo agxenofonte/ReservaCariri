@@ -80,6 +80,16 @@ class RestaurantLoginIn(_Base):
         return valor.lower()
 
 
+class RestaurantRegistrationIn(RestauranteIn):
+    email: EmailStr
+    password: str = Field(min_length=12, max_length=256)
+
+    @field_validator("email")
+    @classmethod
+    def email_minusculo(cls, valor: str) -> str:
+        return valor.lower()
+
+
 class RestaurantOwnerOut(BaseModel):
     email: EmailStr
     restaurant_id: str

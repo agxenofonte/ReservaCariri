@@ -1,9 +1,12 @@
 import hashlib
+import re
 import secrets
+import unicodedata
 from datetime import datetime, timedelta, timezone
 
 from fastapi import APIRouter, Depends, HTTPException, Request, Response
 from pymongo import ReturnDocument
+from pymongo.errors import DuplicateKeyError, PyMongoError
 
 from database import get_collection, parse_object_id
 from schemas import (
@@ -11,10 +14,12 @@ from schemas import (
     RestaurantContentOut,
     RestaurantLoginIn,
     RestaurantOwnerOut,
+    RestaurantRegistrationIn,
 )
 from security import (
     SESSION_COOKIE,
     SESSION_DURATION_SECONDS,
+    hash_password,
     require_restaurant_owner,
     require_trusted_origin,
     session_cookie_options,
@@ -62,23 +67,7 @@ def _stored_content(restaurant_id: str) -> dict:
     }
 
 
-@router.post("/auth/login", response_model=RestaurantOwnerOut)
-def login(
-    payload: RestaurantLoginIn,
-    response: Response,
-    _: None = Depends(require_trusted_origin),
-):
-    account = get_collection("restaurant_accounts").find_one(
-        {"email": payload.email, "active": True}
-    )
-    if account is None or not verify_password(
-        payload.password,
-        account.get("password_salt", ""),
-        account.get("password_hash", ""),
-    ):
-        raise HTTPException(status_code=401, detail="E-mail ou senha inválidos.")
-
-    owner = _owner_response(account)
+def _create_restaurant_session(account: dict, response: Response) -> None:
     token = secrets.token_urlsafe(32)
     token_hash = hashlib.sha256(token.encode("utf-8")).hexdigest()
     now = datetime.now(timezone.utc)
@@ -96,6 +85,118 @@ def login(
         value=token,
         **session_cookie_options(),
     )
+
+
+def _create_restaurant_slug(name: str, restaurant_id: str) -> str:
+    normalized_name = unicodedata.normalize("NFKD", name)
+    ascii_name = normalized_name.encode("ascii", "ignore").decode("ascii")
+    base_slug = re.sub(r"[^a-z0-9]+", "-", ascii_name.lower()).strip("-")
+    base_slug = base_slug[:60].strip("-") or "restaurante"
+    slug_collection = get_collection("restaurant_slugs")
+
+    for suffix in range(1, 1000):
+        suffix_text = "" if suffix == 1 else f"-{suffix}"
+        slug = f"{base_slug[:60 - len(suffix_text)].rstrip('-')}{suffix_text}"
+        try:
+            slug_collection.insert_one(
+                {"slug": slug, "restaurant_id": restaurant_id}
+            )
+            return slug
+        except DuplicateKeyError:
+            continue
+
+    raise HTTPException(
+        status_code=409,
+        detail="Não foi possível gerar um endereço público exclusivo para o restaurante.",
+    )
+
+
+@router.post("/auth/login", response_model=RestaurantOwnerOut)
+def login(
+    payload: RestaurantLoginIn,
+    response: Response,
+    _: None = Depends(require_trusted_origin),
+):
+    account = get_collection("restaurant_accounts").find_one(
+        {"email": payload.email, "active": True}
+    )
+    if account is None or not verify_password(
+        payload.password,
+        account.get("password_salt", ""),
+        account.get("password_hash", ""),
+    ):
+        raise HTTPException(status_code=401, detail="E-mail ou senha inválidos.")
+
+    owner = _owner_response(account)
+    _create_restaurant_session(account, response)
+    return owner
+
+
+@router.post(
+    "/auth/register",
+    response_model=RestaurantOwnerOut,
+    status_code=201,
+)
+def register_restaurant(
+    payload: RestaurantRegistrationIn,
+    response: Response,
+    _: None = Depends(require_trusted_origin),
+):
+    restaurants = get_collection("restaurantes")
+    accounts = get_collection("restaurant_accounts")
+    slugs = get_collection("restaurant_slugs")
+
+    if accounts.find_one({"email": payload.email}):
+        raise HTTPException(
+            status_code=409,
+            detail="Esse e-mail já possui uma conta. Entre ou use outro e-mail.",
+        )
+
+    salt, password_hash = hash_password(payload.password)
+    restaurant_document = payload.model_dump(exclude={"email", "password"})
+    restaurant_document["active"] = True
+    try:
+        restaurant_result = restaurants.insert_one(restaurant_document)
+    except DuplicateKeyError:
+        raise HTTPException(
+            status_code=409,
+            detail="Já existe um restaurante com esse nome e endereço.",
+        )
+
+    restaurant_id = str(restaurant_result.inserted_id)
+    slug = None
+    try:
+        slug = _create_restaurant_slug(payload.nome, restaurant_id)
+        account = {
+            "email": payload.email,
+            "password_salt": salt,
+            "password_hash": password_hash,
+            "restaurant_id": restaurant_id,
+            "active": True,
+        }
+        account_result = accounts.insert_one(account)
+        account["_id"] = account_result.inserted_id
+    except DuplicateKeyError:
+        if slug is not None:
+            slugs.delete_one({"restaurant_id": restaurant_id})
+        restaurants.delete_one({"_id": restaurant_result.inserted_id})
+        raise HTTPException(
+            status_code=409,
+            detail="Esse e-mail já possui uma conta. Entre ou use outro e-mail.",
+        )
+    except HTTPException:
+        if slug is not None:
+            slugs.delete_one({"restaurant_id": restaurant_id})
+        restaurants.delete_one({"_id": restaurant_result.inserted_id})
+        raise
+    except PyMongoError:
+        if slug is not None:
+            slugs.delete_one({"restaurant_id": restaurant_id})
+        restaurants.delete_one({"_id": restaurant_result.inserted_id})
+        raise
+
+    owner = _owner_response(account)
+    _create_restaurant_session(account, response)
     return owner
 
 

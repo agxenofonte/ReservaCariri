@@ -18,15 +18,20 @@ const Ico = ({ d, size = 20 }: { d: string; size?: number }) => (
 /* ── Header ─────────────────────────────────────────────────── */
 function Header({ onRestaurant, onReserve, onAdmin }: { onRestaurant: () => void; onReserve: () => void; onAdmin: () => void }) {
   const [open, setOpen] = useState(false)
-  const links = ['Início', 'Como funciona', 'Recursos', 'Sobre o sistema']
+  const links = [
+    { label: 'Início', href: '#inicio' },
+    { label: 'Como funciona', href: '#como-funciona' },
+    { label: 'Recursos', href: '#recursos' },
+    { label: 'Sobre o sistema', href: '#sobre' },
+  ]
 
   return (
     <header className="sticky top-0 z-50 bg-background/90 backdrop-blur border-b border-border">
       <div className="max-w-6xl mx-auto px-6 h-16 flex items-center justify-between">
         <Logo />
         <nav className="hidden md:flex items-center gap-7">
-          {links.map((l) => (
-            <a key={l} href="#" className="text-sm text-muted-foreground hover:text-foreground transition-colors">{l}</a>
+          {links.map((link) => (
+            <a key={link.href} href={link.href} className="text-sm text-muted-foreground hover:text-foreground transition-colors">{link.label}</a>
           ))}
         </nav>
         <div className="hidden md:flex items-center gap-3">
@@ -34,7 +39,7 @@ function Header({ onRestaurant, onReserve, onAdmin }: { onRestaurant: () => void
             Fazer uma reserva
           </button>
           <button onClick={onRestaurant} className="text-sm px-4 py-2 rounded-lg bg-accent text-accent-foreground hover:bg-accent/90 transition-colors font-medium">
-            Acesso do restaurante
+            Cadastrar restaurante
           </button>
           <button onClick={onAdmin} className="text-sm px-3 py-2 rounded-lg border border-border text-muted-foreground hover:text-foreground transition-colors">
             Administração
@@ -47,12 +52,19 @@ function Header({ onRestaurant, onReserve, onAdmin }: { onRestaurant: () => void
       </div>
       {open && (
         <div className="md:hidden border-t border-border bg-background px-6 pb-4">
-          {links.map((l) => (
-            <a key={l} href="#" className="block py-2.5 text-sm text-foreground">{l}</a>
+          {links.map((link) => (
+            <a
+              key={link.href}
+              href={link.href}
+              onClick={() => setOpen(false)}
+              className="block py-2.5 text-sm text-foreground"
+            >
+              {link.label}
+            </a>
           ))}
           <div className="flex gap-2 pt-3">
             <button onClick={onReserve} className="flex-1 py-2 text-sm border border-border rounded-lg">Fazer reserva</button>
-            <button onClick={onRestaurant} className="flex-1 py-2 text-sm bg-accent text-white rounded-lg">Restaurante</button>
+            <button onClick={onRestaurant} className="flex-1 py-2 text-sm bg-accent text-white rounded-lg">Cadastrar</button>
           </div>
           <button onClick={onAdmin} className="mt-2 w-full py-2 text-sm text-muted-foreground">Administração da plataforma</button>
         </div>
@@ -62,9 +74,9 @@ function Header({ onRestaurant, onReserve, onAdmin }: { onRestaurant: () => void
 }
 
 /* ── Hero ────────────────────────────────────────────────────── */
-function Hero({ onLogin, onReserve }: { onLogin: () => void; onReserve: () => void }) {
+function Hero({ onRestaurant, onReserve }: { onRestaurant: () => void; onReserve: () => void }) {
   return (
-    <section className="max-w-6xl mx-auto px-6 pt-20 pb-24">
+    <section id="inicio" className="scroll-mt-20 max-w-6xl mx-auto px-6 pt-20 pb-24">
       <div className="grid lg:grid-cols-2 gap-16 items-center">
         <div>
           <div className="inline-flex items-center gap-2 text-xs font-medium text-accent bg-accent/10 px-3 py-1.5 rounded-full mb-6">
@@ -87,7 +99,7 @@ function Hero({ onLogin, onReserve }: { onLogin: () => void; onReserve: () => vo
               Fazer uma reserva
             </button>
             <button
-              onClick={onLogin}
+              onClick={onRestaurant}
               className="px-6 py-3 border border-border text-foreground rounded-xl font-medium hover:bg-muted transition-colors"
             >
               Sou restaurante
@@ -169,7 +181,7 @@ function Hero({ onLogin, onReserve }: { onLogin: () => void; onReserve: () => vo
 /* ── About ───────────────────────────────────────────────────── */
 function About() {
   return (
-    <section className="bg-secondary py-24">
+    <section id="sobre" className="scroll-mt-20 bg-secondary py-24">
       <div className="max-w-6xl mx-auto px-6">
         <div className="max-w-2xl mx-auto text-center mb-16">
           <h2 className="font-display text-4xl font-semibold text-foreground mb-4">
@@ -223,7 +235,7 @@ function HowItWorks() {
   ]
 
   return (
-    <section className="py-24 max-w-6xl mx-auto px-6">
+    <section id="como-funciona" className="scroll-mt-20 py-24 max-w-6xl mx-auto px-6">
       <div className="max-w-2xl mx-auto text-center mb-16">
         <h2 className="font-display text-4xl font-semibold text-foreground mb-4">Como funciona</h2>
         <p className="text-muted-foreground">Do pedido à confirmação, todo o processo acontece de forma automática e fluída.</p>
@@ -271,7 +283,7 @@ function Features() {
   ]
 
   return (
-    <section className="bg-secondary py-24">
+    <section id="recursos" className="scroll-mt-20 bg-secondary py-24">
       <div className="max-w-6xl mx-auto px-6">
         <div className="max-w-2xl mx-auto text-center mb-16">
           <h2 className="font-display text-4xl font-semibold text-foreground mb-4">
@@ -456,8 +468,13 @@ function Footer({ onLogin, onReserve, onAdmin }: { onLogin: () => void; onReserv
           <div>
             <div className="font-semibold text-foreground mb-4 text-sm">Plataforma</div>
             <div className="space-y-2.5">
-              {['Início', 'Como funciona', 'Recursos', 'Sobre'].map((l) => (
-                <a key={l} href="#" className="block text-sm text-muted-foreground hover:text-foreground transition-colors">{l}</a>
+              {[
+                ['Início', '#inicio'],
+                ['Como funciona', '#como-funciona'],
+                ['Recursos', '#recursos'],
+                ['Sobre', '#sobre'],
+              ].map(([label, href]) => (
+                <a key={href} href={href} className="block text-sm text-muted-foreground hover:text-foreground transition-colors">{label}</a>
               ))}
             </div>
           </div>
@@ -473,7 +490,7 @@ function Footer({ onLogin, onReserve, onAdmin }: { onLogin: () => void; onReserv
               <button onClick={onAdmin} className="block text-sm text-muted-foreground hover:text-foreground transition-colors">
                 Administração da plataforma
               </button>
-              <a href="#" className="block text-sm text-muted-foreground hover:text-foreground transition-colors">Fale com a equipe</a>
+              <a href="mailto:contato@reservacariri.com.br" className="block text-sm text-muted-foreground hover:text-foreground transition-colors">Fale com a equipe</a>
             </div>
           </div>
           <div>
@@ -497,7 +514,7 @@ export default function Landing({ onLogin, onRestaurant, onReserve, onAdmin }: L
   return (
     <div className="bg-background min-h-screen">
       <Header onRestaurant={onRestaurant} onReserve={onReserve} onAdmin={onAdmin} />
-      <Hero onLogin={onLogin} onReserve={onReserve} />
+      <Hero onRestaurant={onRestaurant} onReserve={onReserve} />
       <About />
       <HowItWorks />
       <Features />
