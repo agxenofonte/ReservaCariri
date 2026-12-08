@@ -1,9 +1,14 @@
 {
   "buildCommand": "npm ci && npm run build",
+  "functions": {
+    "api/index.py": {
+      "includeFiles": "dist/**"
+    }
+  },
   "rewrites": [
     {
       "source": "/(.*)",
-      "destination": "/api/index.py"
+      "destination": "/api/index"
     }
   ]
 }
