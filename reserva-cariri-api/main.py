@@ -76,4 +76,4 @@ app.include_router(platform_admin_router)
 dist = Path(__file__).resolve().parent / "dist"
 
 if dist.is_dir():
-    app.frontend("/", directory=str(dist))
+    app.mount("/", StaticFiles(directory=str(dist), html=True), name="frontend")
